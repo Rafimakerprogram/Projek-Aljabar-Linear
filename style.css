@@ -1,0 +1,59 @@
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+.font-mono-math {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+/* Crisp mathematical matrix brackets */
+.matrix-bracket {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  padding: 8px 14px;
+}
+.matrix-bracket::before,
+.matrix-bracket::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  border-color: #334155;
+  border-style: solid;
+  pointer-events: none;
+}
+.matrix-bracket::before {
+  left: 0;
+  border-width: 2.5px 0 2.5px 2.5px;
+  border-radius: 5px 0 0 5px;
+}
+.matrix-bracket::after {
+  right: 0;
+  border-width: 2.5px 2.5px 2.5px 0;
+  border-radius: 0 5px 5px 0;
+}
+.aug-divider {
+  border-left: 2px dashed #94a3b8;
+  padding-left: 10px !important;
+}
+.cell-input {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.cell-input:focus {
+  outline: none;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+  background-color: #ffffff;
+}
+.step-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.toast-enter {
+  animation: toastIn 0.22s ease-out forwards;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
