@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kalkulator MEBT — Metode Operasi Baris Elementer (OBE)</title>
+  <title>Kalkulator MEBT &amp; Determinan (OBE) — Rafi Abdul Hikam</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -21,24 +21,30 @@
           <i data-lucide="grid-3x3" class="w-5 h-5"></i>
         </div>
         <div class="min-w-0">
-          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate leading-tight">
-            Kalkulator MEBT <span class="text-indigo-600 font-semibold">(OBE)</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">Rafi Abdul Hikam</span>
+            <span class="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-[11px] font-mono-math font-semibold text-indigo-700 shrink-0">NPM: 140810</span>
+          </div>
+          <h1 class="text-xs text-slate-500 truncate leading-tight mt-0.5">
+            Kalkulator MEBT &amp; Determinan <span class="text-indigo-600 font-semibold">(OBE)</span>
           </h1>
-          <p class="text-xs text-slate-500 truncate hidden sm:block">
-            Eliminasi Gauss-Jordan &bull; Matriks Eselon Baris Tereduksi
-          </p>
         </div>
       </div>
 
       <!-- Mode Switcher Tabs -->
       <div class="flex items-center bg-slate-100 p-1 rounded-xl shrink-0" role="tablist" aria-label="Mode Kalkulator">
         <button id="tab-auto" type="button" role="tab" aria-selected="true"
-          class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition bg-white text-indigo-700 shadow-sm flex items-center gap-1.5">
+          class="px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition bg-white text-indigo-700 shadow-sm flex items-center gap-1.5">
           <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
           <span>Otomatis</span>
         </button>
+        <button id="tab-det" type="button" role="tab" aria-selected="false"
+          class="px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+          <i data-lucide="sigma" class="w-3.5 h-3.5"></i>
+          <span>Determinan</span>
+        </button>
         <button id="tab-manual" type="button" role="tab" aria-selected="false"
-          class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+          class="px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
           <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
           <span>Latihan OBE</span>
         </button>
@@ -170,7 +176,7 @@
     <div id="panel-auto" class="space-y-6">
 
       <!-- Summary KPI Strip -->
-      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
           <div class="text-xs font-medium text-slate-500">Ordo &amp; Rank Matriks</div>
           <div id="kpi-rank" class="mt-1 text-xl font-bold text-slate-900 font-mono-math">—</div>
@@ -190,6 +196,11 @@
           <div class="text-xs font-medium text-slate-500">Status Sistem / Bentuk</div>
           <div id="kpi-status" class="mt-1 text-base sm:text-lg font-bold text-slate-900 truncate">—</div>
           <div id="kpi-status-sub" class="mt-0.5 text-xs text-slate-500">Hasil analisis MEBT</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm col-span-2 sm:col-span-1">
+          <div class="text-xs font-medium text-slate-500">Determinan det(A)</div>
+          <div id="kpi-det-quick" class="mt-1 text-xl font-bold text-violet-600 font-mono-math truncate">—</div>
+          <div id="kpi-det-quick-sub" class="mt-0.5 text-xs text-slate-500">Metode OBE</div>
         </div>
       </section>
 
@@ -290,7 +301,102 @@
     </div>
 
     <!-- ========================================================= -->
-    <!-- PANEL 2: INTERACTIVE MANUAL OBE PRACTICE MODE             -->
+    <!-- PANEL 2: DETERMINANT CALCULATION VIA OBE                  -->
+    <!-- ========================================================= -->
+    <div id="panel-det" class="hidden space-y-6">
+
+      <!-- Non-Square Notice (shown only when matrix is not square) -->
+      <section id="det-nonsquare-card" class="hidden bg-white rounded-2xl border border-amber-200 shadow-sm p-6 text-center space-y-3">
+        <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h2 class="text-base font-bold text-slate-900">Matriks Harus Berbentuk Persegi</h2>
+        <p id="det-nonsquare-msg" class="text-sm text-slate-600 max-w-md mx-auto">
+          Determinan hanya terdefinisi untuk matriks persegi (jumlah baris sama dengan jumlah kolom).
+        </p>
+        <button type="button" id="btn-make-square"
+          class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition inline-flex items-center gap-2">
+          <i data-lucide="maximize-2" class="w-4 h-4"></i>
+          <span>Sesuaikan Jadi Matriks Persegi</span>
+        </button>
+      </section>
+
+      <!-- Determinant Content (shown when square) -->
+      <div id="det-valid-content" class="space-y-6">
+        <!-- Determinant KPI Strip -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div class="text-xs font-medium text-slate-500">Nilai Determinan</div>
+            <div id="det-kpi-value" class="mt-1 text-2xl font-bold text-violet-700 font-mono-math">—</div>
+            <div id="det-kpi-sub" class="mt-0.5 text-xs text-slate-500">det(A) eksak</div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div class="text-xs font-medium text-slate-500">Sifat Matriks</div>
+            <div id="det-kpi-singular" class="mt-1 text-base sm:text-lg font-bold text-slate-900">—</div>
+            <div id="det-kpi-singular-sub" class="mt-0.5 text-xs text-slate-500">Keberadaan invers</div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div class="text-xs font-medium text-slate-500">Tukar Baris (s)</div>
+            <div id="det-kpi-swaps" class="mt-1 text-xl font-bold text-amber-600 font-mono-math">—</div>
+            <div id="det-kpi-swaps-sub" class="mt-0.5 text-xs text-slate-500">Faktor tanda (−1)ˢ</div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div class="text-xs font-medium text-slate-500">Langkah OBE</div>
+            <div id="det-kpi-steps" class="mt-1 text-xl font-bold text-indigo-600 font-mono-math">—</div>
+            <div class="mt-0.5 text-xs text-slate-500">Menuju segitiga atas</div>
+          </div>
+        </section>
+
+        <!-- Upper Triangular Matrix & Formula Breakdown -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-violet-100 text-violet-700 text-xs font-bold">det</span>
+              <h2 class="text-sm sm:text-base font-semibold text-slate-800">Hasil Determinan via Matriks Segitiga Atas (OBE)</h2>
+            </div>
+            <button type="button" id="btn-copy-det-latex"
+              class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-violet-300 hover:text-violet-700 transition inline-flex items-center gap-1.5">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Salin LaTeX</span>
+            </button>
+          </div>
+
+          <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-6 flex flex-col items-center justify-center p-4 rounded-xl bg-slate-50 border border-slate-200/80 overflow-x-auto">
+              <div id="det-matrix-caption" class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Matriks Segitiga Atas (U)</div>
+              <div id="det-upper-matrix"></div>
+              <div class="mt-3 flex items-center gap-4 text-xs text-slate-500">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span> Elemen Diagonal Utama
+                </span>
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 space-y-3">
+              <div id="det-formula-box" class="rounded-xl border border-slate-200 p-4 bg-white space-y-2.5"></div>
+              <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/70 space-y-1.5 text-xs text-slate-600">
+                <h3 class="font-semibold uppercase tracking-wider text-slate-500 mb-1">Aturan OBE pada Determinan</h3>
+                <p>&bull; <span class="font-mono-math font-semibold text-slate-800">Bᵢ ↔ Bⱼ</span> (tukar baris): nilai determinan dikalikan <span class="font-mono-math font-semibold text-amber-700">−1</span>.</p>
+                <p>&bull; <span class="font-mono-math font-semibold text-slate-800">Bᵢ + k·Bⱼ → Bᵢ</span> (eliminasi baris): nilai determinan <span class="font-semibold text-emerald-700">tetap (× 1)</span>.</p>
+                <p>&bull; Setelah terbentuk matriks segitiga atas <span class="font-mono-math font-semibold text-slate-800">U</span>, maka <span class="font-mono-math font-semibold text-violet-700">det(A) = (−1)ˢ · ∏ uᵢᵢ</span>.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Determinant Step-by-Step OBE Breakdown -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-2 bg-slate-50/60">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 text-xs font-bold">OBE</span>
+            <h2 class="text-sm sm:text-base font-semibold text-slate-800">Langkah Reduksi OBE untuk Determinan</h2>
+          </div>
+          <div id="det-steps-container" class="p-5 space-y-4"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PANEL 3: INTERACTIVE MANUAL OBE PRACTICE MODE             -->
     <!-- ========================================================= -->
     <div id="panel-manual" class="hidden space-y-6">
       <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">

@@ -155,6 +155,8 @@ const state = {
   steps: [],
   finalMatrix: [],
   pivotCols: [],
+  // Determinant state
+  detResult: null,
   // Manual mode state
   manualMatrix: [],
   manualHistory: []
@@ -322,6 +324,132 @@ function formatAddNotation(targetIdx, sourceIdx, mult, mode) {
   const absM = mult.abs();
   const coeff = absM.isOne() ? '' : `${formatScalar(absM, mode)}·`;
   return `${rowLabel(targetIdx)} ${sign} ${coeff}${rowLabel(sourceIdx)} → ${rowLabel(targetIdx)}`;
+}
+
+// =========================================================================
+// 3B. DETERMINANT VIA OBE (REDUCTION TO UPPER TRIANGULAR MATRIX)
+// =========================================================================
+function computeDeterminantOBE(initialMatrix, isAugmented) {
+  const m = initialMatrix.length;
+  const n = initialMatrix[0].length;
+  const targetCols = isAugmented && n >= 2 ? n - 1 : n;
+  const isCoeffMatrix = isAugmented && n >= 2;
+
+  if (m !== targetCols || m === 0) {
+    return {
+      valid: false,
+      rows: m,
+      cols: targetCols,
+      isCoeffMatrix
+    };
+  }
+
+  const k = m;
+  const U = initialMatrix.map(row => row.slice(0, k).map(v => v.clone()));
+  const steps = [];
+  let swapCount = 0;
+  let zeroPivotFound = false;
+
+  steps.push({
+    index: 0,
+    opType: 'init',
+    notation: isCoeffMatrix ? 'Matriks Koefisien A' : 'Matriks Awal A',
+    effectBadge: 'Mulai',
+    effectClass: 'bg-slate-200 text-slate-700',
+    description: isCoeffMatrix
+      ? `Mengambil submatriks koefisien A berukuran ${k}×${k} (tanpa kolom konstanta b) untuk dihitung determinannya.`
+      : `Matriks persegi awal A berukuran ${k}×${k} sebelum dilakukan reduksi OBE ke bentuk segitiga atas.`,
+    matrix: cloneMatrix(U),
+    changedRows: [],
+    pivotCell: null
+  });
+
+  for (let col = 0; col < k; col++) {
+    let found = -1;
+    for (let r = col; r < k; r++) {
+      if (!U[r][col].isZero()) {
+        found = r;
+        break;
+      }
+    }
+
+    if (found === -1) {
+      zeroPivotFound = true;
+      steps.push({
+        index: steps.length,
+        opType: 'zero',
+        notation: `u${SUBSCRIPTS[col + 1] || (col + 1)},${SUBSCRIPTS[col + 1] || (col + 1)} = 0`,
+        effectBadge: 'det(A) = 0',
+        effectClass: 'bg-rose-100 text-rose-800',
+        description: `Seluruh elemen pada kolom ${col + 1} mulai baris ${col + 1} ke bawah bernilai 0, sehingga diagonal utama memuat nol dan determinan langsung bernilai 0.`,
+        matrix: cloneMatrix(U),
+        changedRows: [col],
+        pivotCell: { r: col, c: col }
+      });
+      break;
+    }
+
+    if (found !== col) {
+      const tmp = U[col];
+      U[col] = U[found];
+      U[found] = tmp;
+      swapCount++;
+      steps.push({
+        index: steps.length,
+        opType: 'swap',
+        notation: `${rowLabel(col)} ↔ ${rowLabel(found)}`,
+        effectBadge: 'Tanda × (−1)',
+        effectClass: 'bg-amber-100 text-amber-800',
+        description: `Menukar baris ${col + 1} dengan baris ${found + 1} agar elemen pivot (${col + 1}, ${col + 1}) tidak bernilai nol. Pertukaran baris membalik tanda determinan.`,
+        matrix: cloneMatrix(U),
+        changedRows: [col, found],
+        pivotCell: { r: col, c: col }
+      });
+    }
+
+    const pivotVal = U[col][col].clone();
+    for (let r = col + 1; r < k; r++) {
+      const val = U[r][col].clone();
+      if (val.isZero()) continue;
+      const mult = val.neg().div(pivotVal);
+      for (let j = col; j < k; j++) {
+        U[r][j] = U[r][j].add(mult.mul(U[col][j]));
+      }
+      steps.push({
+        index: steps.length,
+        opType: 'add',
+        notation: formatAddNotation(r, col, mult, state.format),
+        effectBadge: 'Nilai Tetap (× 1)',
+        effectClass: 'bg-emerald-100 text-emerald-800',
+        description: `Menolkan elemen di bawah diagonal pada baris ${r + 1}, kolom ${col + 1}. Penjumlahan kelipatan baris tidak mengubah nilai determinan.`,
+        matrix: cloneMatrix(U),
+        changedRows: [r],
+        pivotCell: { r: col, c: col }
+      });
+    }
+  }
+
+  const diagonal = [];
+  let det = new Fraction(swapCount % 2 === 0 ? 1n : -1n, 1n);
+  for (let i = 0; i < k; i++) {
+    const d = U[i][i].clone();
+    diagonal.push(d);
+    det = det.mul(d);
+  }
+  if (zeroPivotFound) {
+    det = new Fraction(0n, 1n);
+  }
+
+  return {
+    valid: true,
+    size: k,
+    isCoeffMatrix,
+    upperMatrix: U,
+    diagonal,
+    swapCount,
+    det,
+    steps
+  };
 }
 
 // =========================================================================
@@ -564,7 +692,7 @@ function renderInputGrid() {
 }
 
 function renderStaticMatrixHtml(M, options = {}) {
-  const { changedRows = [], pivotCell = null, allPivots = [], augmented = state.augmented } = options;
+  const { changedRows = [], pivotCell = null, allPivots = [], highlightDiagonal = false, augmented = state.augmented } = options;
   const m = M.length;
   const n = M[0].length;
   const changedSet = new Set(changedRows);
@@ -591,7 +719,9 @@ function renderStaticMatrixHtml(M, options = {}) {
       const isZero = M[r][c].isZero();
 
       let cellStyle = isZero ? 'text-slate-400' : 'text-slate-800 font-medium';
-      if (isActivePivot || isFinalPivot) {
+      if (highlightDiagonal && r === c) {
+        cellStyle = 'bg-violet-100 text-violet-800 font-bold ring-1 ring-violet-400';
+      } else if (isActivePivot || isFinalPivot) {
         cellStyle = 'bg-emerald-100 text-emerald-800 font-bold ring-1 ring-emerald-400';
       }
 
@@ -659,7 +789,126 @@ function renderAutoResults() {
     </li>
   `).join('');
 
+  // Quick Determinant KPI in MEBT tab
+  const detQuickEl = document.getElementById('kpi-det-quick');
+  const detQuickSubEl = document.getElementById('kpi-det-quick-sub');
+  if (state.detResult && state.detResult.valid) {
+    detQuickEl.textContent = state.detResult.det.toString(state.format);
+    detQuickSubEl.textContent = state.detResult.det.isZero()
+      ? 'Singular (tak ada invers)'
+      : `Non-singular (${state.detResult.size}×${state.detResult.size})`;
+  } else {
+    detQuickEl.textContent = 'N/A';
+    detQuickSubEl.textContent = 'Khusus matriks persegi';
+  }
+
   renderStepsList();
+}
+
+function renderDeterminantResults() {
+  const res = state.detResult;
+  const nonSqCard = document.getElementById('det-nonsquare-card');
+  const validContent = document.getElementById('det-valid-content');
+
+  if (!res || !res.valid) {
+    nonSqCard.classList.remove('hidden');
+    validContent.classList.add('hidden');
+    const msg = document.getElementById('det-nonsquare-msg');
+    if (res && res.isCoeffMatrix) {
+      msg.textContent = `Matriks koefisien A saat ini berukuran ${res.rows}×${res.cols} (tidak persegi). Sesuaikan jumlah baris dan kolom agar matriks koefisien A berbentuk persegi.`;
+    } else {
+      msg.textContent = `Matriks saat ini berukuran ${state.rows}×${state.cols} (tidak persegi). Determinan hanya terdefinisi untuk matriks persegi (m = n).`;
+    }
+    return;
+  }
+
+  nonSqCard.classList.add('hidden');
+  validContent.classList.remove('hidden');
+
+  const detStr = res.det.toString(state.format);
+  const isSingular = res.det.isZero();
+  const signFactor = res.swapCount % 2 === 0 ? '+1' : '−1';
+
+  document.getElementById('det-kpi-value').textContent = detStr;
+  document.getElementById('det-kpi-sub').textContent = res.isCoeffMatrix
+    ? `det(A) matriks koefisien ${res.size}×${res.size}`
+    : `det(A) matriks ${res.size}×${res.size}`;
+
+  const singEl = document.getElementById('det-kpi-singular');
+  singEl.textContent = isSingular ? 'Singular' : 'Non-Singular';
+  singEl.className = `mt-1 text-base sm:text-lg font-bold ${isSingular ? 'text-rose-600' : 'text-emerald-600'}`;
+  document.getElementById('det-kpi-singular-sub').textContent = isSingular
+    ? 'det(A) = 0, tidak memiliki invers'
+    : 'det(A) ≠ 0, memiliki invers (invertibel)';
+
+  document.getElementById('det-kpi-swaps').textContent = `${res.swapCount} kali`;
+  document.getElementById('det-kpi-swaps-sub').textContent = `Faktor tanda: (−1)^${res.swapCount} = ${signFactor}`;
+  document.getElementById('det-kpi-steps').textContent = `${Math.max(0, res.steps.length - 1)} Langkah`;
+
+  document.getElementById('det-matrix-caption').textContent = res.isCoeffMatrix
+    ? `Matriks Segitiga Atas U (dari Koefisien A ${res.size}×${res.size})`
+    : `Matriks Segitiga Atas U (${res.size}×${res.size})`;
+
+  document.getElementById('det-upper-matrix').innerHTML = renderStaticMatrixHtml(res.upperMatrix, {
+    highlightDiagonal: true,
+    augmented: false
+  });
+
+  // Formula box
+  const diagTerms = res.diagonal.map(d => {
+    const s = d.toString(state.format);
+    return (d.isNeg() || s.includes('/')) ? `(${s})` : s;
+  }).join(' × ');
+  const signPrefix = res.swapCount > 0 ? `(−1)^${res.swapCount} × ` : '';
+  const altDecimal = (state.format === 'fraction' && res.det.d !== 1n)
+    ? `<div class="text-xs text-slate-500">Bentuk desimal: <span class="font-mono-math font-semibold text-slate-700">≈ ${parseFloat(res.det.toNumber().toFixed(4))}</span></div>`
+    : '';
+
+  document.getElementById('det-formula-box').innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Perhitungan Eksak</h3>
+      <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${isSingular ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">
+        ${isSingular ? 'Singular (det = 0)' : 'Invertibel (det ≠ 0)'}
+      </span>
+    </div>
+    <div class="p-3 rounded-lg bg-violet-50/70 border border-violet-200 font-mono-math text-xs sm:text-sm text-violet-950 break-words">
+      det(A) = ${signPrefix}${diagTerms} = <span class="font-bold text-violet-700">${escapeHtml(detStr)}</span>
+    </div>
+    ${altDecimal}
+  `;
+
+  // Steps list
+  const stepsBox = document.getElementById('det-steps-container');
+  stepsBox.innerHTML = res.steps.map((step, idx) => {
+    const isLast = idx === res.steps.length - 1;
+    return `
+      <article class="step-card rounded-xl border ${isLast ? 'border-violet-300 bg-violet-50/20' : 'border-slate-200 bg-white'} p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-slate-900 text-white text-xs font-mono-math font-semibold">
+              Langkah ${step.index}
+            </span>
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${step.effectClass}">
+              ${escapeHtml(step.effectBadge)}
+            </span>
+            ${isLast ? '<span class="px-2 py-0.5 rounded-md bg-violet-600 text-white text-[11px] font-semibold">★ Segitiga Atas Akhir</span>' : ''}
+          </div>
+          <div class="px-3 py-1 rounded-lg bg-slate-100 border border-slate-200 font-mono-math text-xs sm:text-sm font-semibold text-indigo-800">
+            ${escapeHtml(step.notation)}
+          </div>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-600">${escapeHtml(step.description)}</p>
+        <div class="pt-1 overflow-x-auto flex justify-center sm:justify-start">
+          ${renderStaticMatrixHtml(step.matrix, {
+            changedRows: step.changedRows,
+            pivotCell: step.pivotCell,
+            highlightDiagonal: isLast,
+            augmented: false
+          })}
+        </div>
+      </article>
+    `;
+  }).join('');
 }
 
 function renderStepCard(step) {
@@ -851,9 +1100,11 @@ function runCalculation(resetSlide = false) {
   state.steps = res.steps;
   state.finalMatrix = res.finalMatrix;
   state.pivotCols = res.pivots;
+  state.detResult = computeDeterminantOBE(parsed, state.augmented);
   if (resetSlide) state.currentSlide = 0;
 
   renderAutoResults();
+  renderDeterminantResults();
 
   // Keep manual matrix synced if manual has no history yet or dimensions changed
   if (
@@ -883,6 +1134,14 @@ function generateLatexString() {
   return `\\begin{bmatrix}\n  ${rowsStr}\n\\end{bmatrix}`;
 }
 
+function generateDetLatexString() {
+  const res = state.detResult;
+  if (!res || !res.valid) return '';
+  const rowsStr = res.upperMatrix.map(row => row.map(v => v.toLatex()).join(' & ')).join(' \\\\\n  ');
+  const signPrefix = res.swapCount > 0 ? `(-1)^{${res.swapCount}} \\cdot ` : '';
+  return `\\det(A) = ${signPrefix}\\begin{vmatrix}\n  ${rowsStr}\n\\end{vmatrix} = ${res.det.toLatex()}`;
+}
+
 function showToast(message) {
   const container = document.getElementById('toast-container');
   const el = document.createElement('div');
@@ -900,17 +1159,17 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-function copyText(text) {
+function copyText(text, successMsg = 'Kode LaTeX MEBT berhasil disalin!') {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(() => {
-      showToast('Kode LaTeX MEBT berhasil disalin!');
-    }).catch(() => fallbackCopy(text));
+      showToast(successMsg);
+    }).catch(() => fallbackCopy(text, successMsg));
   } else {
-    fallbackCopy(text);
+    fallbackCopy(text, successMsg);
   }
 }
 
-function fallbackCopy(text) {
+function fallbackCopy(text, successMsg = 'Kode LaTeX MEBT berhasil disalin!') {
   const ta = document.createElement('textarea');
   ta.value = text;
   ta.style.position = 'fixed';
@@ -919,7 +1178,7 @@ function fallbackCopy(text) {
   ta.select();
   try {
     document.execCommand('copy');
-    showToast('Kode LaTeX MEBT berhasil disalin!');
+    showToast(successMsg);
   } catch (e) {
     showToast('Gagal menyalin otomatis.');
   }
@@ -932,29 +1191,52 @@ function fallbackCopy(text) {
 function bindEvents() {
   // Main Tabs
   const tabAuto = document.getElementById('tab-auto');
+  const tabDet = document.getElementById('tab-det');
   const tabManual = document.getElementById('tab-manual');
   const panelAuto = document.getElementById('panel-auto');
+  const panelDet = document.getElementById('panel-det');
   const panelManual = document.getElementById('panel-manual');
 
-  tabAuto.addEventListener('click', () => {
-    state.activeTab = 'auto';
-    tabAuto.className = 'px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition bg-white text-indigo-700 shadow-sm flex items-center gap-1.5';
-    tabManual.className = 'px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
-    tabAuto.setAttribute('aria-selected', 'true');
-    tabManual.setAttribute('aria-selected', 'false');
-    panelAuto.classList.remove('hidden');
-    panelManual.classList.add('hidden');
+  const activeCls = 'px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition bg-white text-indigo-700 shadow-sm flex items-center gap-1.5';
+  const inactiveCls = 'px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+
+  function setActiveTab(name) {
+    state.activeTab = name;
+    tabAuto.className = name === 'auto' ? activeCls : inactiveCls;
+    tabDet.className = name === 'det' ? activeCls : inactiveCls;
+    tabManual.className = name === 'manual' ? activeCls : inactiveCls;
+    tabAuto.setAttribute('aria-selected', String(name === 'auto'));
+    tabDet.setAttribute('aria-selected', String(name === 'det'));
+    tabManual.setAttribute('aria-selected', String(name === 'manual'));
+    panelAuto.classList.toggle('hidden', name !== 'auto');
+    panelDet.classList.toggle('hidden', name !== 'det');
+    panelManual.classList.toggle('hidden', name !== 'manual');
+    if (name === 'manual' && state.manualHistory.length === 0) syncManualFromInput();
+    if (name === 'det') renderDeterminantResults();
+  }
+
+  tabAuto.addEventListener('click', () => setActiveTab('auto'));
+  tabDet.addEventListener('click', () => setActiveTab('det'));
+  tabManual.addEventListener('click', () => setActiveTab('manual'));
+
+  // Make Square helper button in Determinant tab
+  document.getElementById('btn-make-square').addEventListener('click', () => {
+    if (state.augmented) {
+      state.cols = Math.min(8, state.rows + 1);
+      if (state.cols - 1 !== state.rows) state.rows = state.cols - 1;
+    } else {
+      state.cols = state.rows;
+    }
+    state.manualHistory = [];
+    renderInputGrid();
+    runCalculation(true);
+    syncManualFromInput();
+    showToast('Ukuran matriks disesuaikan menjadi persegi.');
   });
 
-  tabManual.addEventListener('click', () => {
-    state.activeTab = 'manual';
-    tabManual.className = 'px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition bg-white text-indigo-700 shadow-sm flex items-center gap-1.5';
-    tabAuto.className = 'px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
-    tabManual.setAttribute('aria-selected', 'true');
-    tabAuto.setAttribute('aria-selected', 'false');
-    panelManual.classList.remove('hidden');
-    panelAuto.classList.add('hidden');
-    if (state.manualHistory.length === 0) syncManualFromInput();
+  // Copy Determinant LaTeX
+  document.getElementById('btn-copy-det-latex').addEventListener('click', () => {
+    copyText(generateDetLatexString(), 'Kode LaTeX Determinan berhasil disalin!');
   });
 
   // Dimensions
