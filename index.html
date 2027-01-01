@@ -10,7 +10,6 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
-  <!-- Header -->
   <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
@@ -29,16 +28,10 @@
       </div>
 
       <div class="flex items-center bg-slate-100 p-1 rounded-xl shrink-0" role="tablist">
-        <button id="tab-auto" type="button" class="tab-btn px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition bg-white text-indigo-700 shadow-sm flex items-center gap-1.5">
-          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>Otomatis</span>
+        <button id="tab-calc" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition bg-white text-indigo-700 shadow-sm flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>Kalkulator OBE</span>
         </button>
-        <button id="tab-det" type="button" class="tab-btn px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
-          <i data-lucide="sigma" class="w-3.5 h-3.5"></i><span>Determinan</span>
-        </button>
-        <button id="tab-inv" type="button" class="tab-btn px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
-          <i data-lucide="flip-horizontal-2" class="w-3.5 h-3.5"></i><span>Invers</span>
-        </button>
-        <button id="tab-manual" type="button" class="tab-btn px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+        <button id="tab-manual" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
           <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i><span>Latihan OBE</span>
         </button>
       </div>
@@ -46,7 +39,6 @@
   </header>
 
   <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-    <!-- Input Matriks -->
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
         <div class="flex items-center gap-2">
@@ -103,36 +95,35 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-          <span class="text-xs text-slate-500">Aritmetika rasional eksak (mendukung hingga 8×8, termasuk SPL 5 variabel 4 persamaan).</span>
+          <span class="text-xs text-slate-500">Menghitung MEBT, Solusi SPL, Determinan, dan Invers sekaligus dengan metode OBE eksak.</span>
           <button type="button" id="btn-calculate" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm inline-flex items-center justify-center gap-2">
-            <i data-lucide="play" class="w-4 h-4"></i><span>Hitung MEBT (OBE)</span>
+            <i data-lucide="play" class="w-4 h-4"></i><span>Hitung MEBT, Det &amp; Invers</span>
           </button>
         </div>
       </div>
     </section>
 
-    <!-- PANEL 1: MEBT OTOMATIS -->
-    <div id="panel-auto" class="space-y-6">
+    <div id="panel-calc" class="space-y-6">
       <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
           <div class="text-xs font-medium text-slate-500">Ordo &amp; Rank</div>
           <div id="kpi-rank" class="mt-1 text-xl font-bold font-mono-math">—</div>
-          <div id="kpi-rank-sub" class="mt-0.5 text-xs text-slate-500">1 Utama</div>
+          <div class="mt-0.5 text-xs text-slate-500">1 Utama (Pivot)</div>
         </div>
         <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-          <div class="text-xs font-medium text-slate-500">Total Langkah OBE</div>
+          <div class="text-xs font-medium text-slate-500">Langkah MEBT</div>
           <div id="kpi-steps" class="mt-1 text-xl font-bold text-indigo-600 font-mono-math">—</div>
-          <div id="kpi-steps-sub" class="mt-0.5 text-xs text-slate-500">Maju &amp; Mundur</div>
+          <div class="mt-0.5 text-xs text-slate-500">Operasi OBE</div>
         </div>
         <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
           <div class="text-xs font-medium text-slate-500">Kolom Pivot</div>
           <div id="kpi-pivots" class="mt-1 text-xl font-bold text-emerald-600 font-mono-math">—</div>
-          <div class="mt-0.5 text-xs text-slate-500">Indeks 1 utama</div>
+          <div class="mt-0.5 text-xs text-slate-500">Indeks kolom</div>
         </div>
         <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
           <div class="text-xs font-medium text-slate-500">Status Sistem</div>
           <div id="kpi-status" class="mt-1 text-base sm:text-lg font-bold truncate">—</div>
-          <div id="kpi-status-sub" class="mt-0.5 text-xs text-slate-500">Analisis MEBT</div>
+          <div class="mt-0.5 text-xs text-slate-500">Analisis MEBT</div>
         </div>
         <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm col-span-2 sm:col-span-1">
           <div class="text-xs font-medium text-slate-500">Determinan det(A)</div>
@@ -145,12 +136,12 @@
         <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
           <div class="flex items-center gap-2">
             <span class="w-6 h-6 rounded-md bg-emerald-100 text-emerald-700 text-xs font-bold inline-flex items-center justify-center">2</span>
-            <h2 class="text-sm sm:text-base font-semibold text-slate-800">Hasil Matriks Eselon Baris Tereduksi (MEBT)</h2>
+            <h2 class="text-sm sm:text-base font-semibold text-slate-800">Hasil Matriks Eselon Baris Tereduksi (MEBT) &amp; Solusi SPL</h2>
           </div>
           <button type="button" id="btn-copy-latex" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:text-indigo-700 inline-flex items-center gap-1.5"><i data-lucide="copy" class="w-3.5 h-3.5"></i>Salin LaTeX</button>
         </div>
         <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div class="lg:col-span-7 flex flex-col items-center justify-center p-4 rounded-xl bg-slate-50 border border-slate-200/80 overflow-x-auto">
+          <div class="lg:col-span-7 flex flex-col items-center p-4 rounded-xl bg-slate-50 border border-slate-200/80 overflow-x-auto">
             <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Bentuk Akhir MEBT (RREF)</div>
             <div id="final-mebt-matrix"></div>
           </div>
@@ -165,10 +156,64 @@
       </section>
 
       <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-2 bg-slate-50/60">
+          <span class="w-6 h-6 rounded-md bg-violet-100 text-violet-700 text-xs font-bold inline-flex items-center justify-center">3</span>
+          <h2 class="text-sm sm:text-base font-semibold text-slate-800">Determinan &amp; Invers Matriks (Metode OBE)</h2>
+        </div>
+
+        <div id="det-inv-nonsquare" class="hidden p-6 text-center space-y-3">
+          <p id="det-inv-nonsquare-msg" class="text-sm text-slate-600 max-w-lg mx-auto"></p>
+          <button type="button" id="btn-make-square" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold">
+            Sesuaikan Jadi Matriks Persegi
+          </button>
+        </div>
+
+        <div id="det-inv-grid" class="p-5 grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="rounded-xl border border-slate-200 p-4 space-y-4 bg-slate-50/40">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-violet-100 text-violet-700 text-xs font-bold font-mono-math">det(A)</span>
+                <span id="det-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold"></span>
+              </div>
+              <button type="button" id="btn-copy-det-latex" class="px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-violet-300 hover:text-violet-700 inline-flex items-center gap-1"><i data-lucide="copy" class="w-3 h-3"></i>LaTeX</button>
+            </div>
+            <div id="det-formula-box" class="p-3 rounded-lg bg-violet-50 border border-violet-200 font-mono-math text-xs sm:text-sm text-violet-950 break-words"></div>
+            <div class="flex flex-col items-center p-3 rounded-lg bg-white border border-slate-200/80 overflow-x-auto">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Matriks Segitiga Atas (U)</div>
+              <div id="det-upper-matrix"></div>
+            </div>
+            <details class="rounded-lg border border-slate-200 bg-white">
+              <summary class="px-3 py-2 text-xs font-semibold text-indigo-700 cursor-pointer select-none">Lihat Langkah OBE Determinan</summary>
+              <div id="det-steps-container" class="p-3 pt-1 space-y-3 border-t border-slate-100"></div>
+            </details>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 p-4 space-y-4 bg-slate-50/40">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-700 text-xs font-bold font-mono-math">A⁻¹</span>
+                <span id="inv-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold"></span>
+              </div>
+              <button type="button" id="btn-copy-inv-latex" class="px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:text-sky-700 inline-flex items-center gap-1"><i data-lucide="copy" class="w-3 h-3"></i>LaTeX</button>
+            </div>
+            <div id="inv-singular-msg" class="hidden p-4 rounded-lg bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-700"></div>
+            <div id="inv-result-wrap" class="flex flex-col items-center p-3 rounded-lg bg-white border border-slate-200/80 overflow-x-auto">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Matriks Invers (A⁻¹)</div>
+              <div id="inv-result-matrix"></div>
+            </div>
+            <details id="inv-steps-wrap" class="rounded-lg border border-slate-200 bg-white">
+              <summary class="px-3 py-2 text-xs font-semibold text-indigo-700 cursor-pointer select-none">Lihat Langkah OBE Invers [A | I] → [I | A⁻¹]</summary>
+              <div id="inv-steps-container" class="p-3 pt-1 space-y-3 border-t border-slate-100"></div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
           <div class="flex items-center gap-2">
-            <span class="w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 text-xs font-bold inline-flex items-center justify-center">3</span>
-            <h2 class="text-sm sm:text-base font-semibold text-slate-800">Langkah-Langkah OBE</h2>
+            <span class="w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 text-xs font-bold inline-flex items-center justify-center">4</span>
+            <h2 class="text-sm sm:text-base font-semibold text-slate-800">Langkah-Langkah OBE Menuju MEBT</h2>
           </div>
           <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
             <button type="button" id="view-all-steps" class="px-3 py-1 text-xs font-medium rounded-md bg-indigo-50 text-indigo-700">Semua Langkah</button>
@@ -188,93 +233,6 @@
       </section>
     </div>
 
-    <!-- PANEL 2: DETERMINAN OBE -->
-    <div id="panel-det" class="hidden space-y-6">
-      <section id="det-nonsquare-card" class="hidden bg-white rounded-2xl border border-amber-200 shadow-sm p-6 text-center space-y-3">
-        <h2 class="text-base font-bold text-slate-900">Matriks Harus Berbentuk Persegi</h2>
-        <p id="det-nonsquare-msg" class="text-sm text-slate-600 max-w-md mx-auto"></p>
-        <button type="button" id="btn-make-square" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold">Sesuaikan Jadi Matriks Persegi</button>
-      </section>
-
-      <div id="det-valid-content" class="space-y-6">
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-            <div class="text-xs font-medium text-slate-500">Nilai Determinan</div>
-            <div id="det-kpi-value" class="mt-1 text-2xl font-bold text-violet-700 font-mono-math">—</div>
-            <div id="det-kpi-sub" class="mt-0.5 text-xs text-slate-500">det(A)</div>
-          </div>
-          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-            <div class="text-xs font-medium text-slate-500">Sifat Matriks</div>
-            <div id="det-kpi-singular" class="mt-1 text-base sm:text-lg font-bold">—</div>
-            <div id="det-kpi-singular-sub" class="mt-0.5 text-xs text-slate-500">Keberadaan invers</div>
-          </div>
-          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-            <div class="text-xs font-medium text-slate-500">Tukar Baris (s)</div>
-            <div id="det-kpi-swaps" class="mt-1 text-xl font-bold text-amber-600 font-mono-math">—</div>
-            <div id="det-kpi-swaps-sub" class="mt-0.5 text-xs text-slate-500">(−1)ˢ</div>
-          </div>
-          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-            <div class="text-xs font-medium text-slate-500">Langkah OBE</div>
-            <div id="det-kpi-steps" class="mt-1 text-xl font-bold text-indigo-600 font-mono-math">—</div>
-            <div class="mt-0.5 text-xs text-slate-500">Menuju segitiga atas</div>
-          </div>
-        </section>
-
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
-            <h2 class="text-sm sm:text-base font-semibold text-slate-800">Hasil Determinan via Matriks Segitiga Atas (OBE)</h2>
-            <button type="button" id="btn-copy-det-latex" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-violet-300 hover:text-violet-700 inline-flex items-center gap-1.5"><i data-lucide="copy" class="w-3.5 h-3.5"></i>Salin LaTeX</button>
-          </div>
-          <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div class="lg:col-span-6 flex flex-col items-center p-4 rounded-xl bg-slate-50 border border-slate-200/80 overflow-x-auto">
-              <div id="det-matrix-caption" class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Matriks Segitiga Atas (U)</div>
-              <div id="det-upper-matrix"></div>
-            </div>
-            <div class="lg:col-span-6 space-y-3">
-              <div id="det-formula-box" class="rounded-xl border border-slate-200 p-4 bg-white space-y-2.5"></div>
-            </div>
-          </div>
-        </section>
-
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/60">
-            <h2 class="text-sm sm:text-base font-semibold text-slate-800">Langkah Reduksi OBE untuk Determinan</h2>
-          </div>
-          <div id="det-steps-container" class="p-5 space-y-4"></div>
-        </section>
-      </div>
-    </div>
-
-    <!-- PANEL 3: INVERS OBE -->
-    <div id="panel-inv" class="hidden space-y-6">
-      <section id="inv-error-card" class="hidden bg-white rounded-2xl border border-amber-200 shadow-sm p-6 text-center space-y-3">
-        <h2 id="inv-error-title" class="text-base font-bold text-slate-900">Matriks Tidak Memiliki Invers</h2>
-        <p id="inv-error-msg" class="text-sm text-slate-600 max-w-md mx-auto"></p>
-        <button type="button" id="btn-inv-make-square" class="hidden px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold">Sesuaikan Jadi Matriks Persegi</button>
-      </section>
-
-      <div id="inv-valid-content" class="space-y-6">
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
-            <h2 class="text-sm sm:text-base font-semibold text-slate-800">Hasil Invers Matriks A⁻¹ (Metode OBE Gauss-Jordan)</h2>
-            <button type="button" id="btn-copy-inv-latex" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:text-sky-700 inline-flex items-center gap-1.5"><i data-lucide="copy" class="w-3.5 h-3.5"></i>Salin LaTeX</button>
-          </div>
-          <div class="p-5 flex flex-col items-center bg-slate-50/50 overflow-x-auto">
-            <div id="inv-caption" class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Matriks Invers A⁻¹</div>
-            <div id="inv-result-matrix"></div>
-          </div>
-        </section>
-
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/60">
-            <h2 class="text-sm sm:text-base font-semibold text-slate-800">Langkah OBE [A | I] → [I | A⁻¹]</h2>
-          </div>
-          <div id="inv-steps-container" class="p-5 space-y-4"></div>
-        </section>
-      </div>
-    </div>
-
-    <!-- PANEL 4: LATIHAN OBE MANUAL -->
     <div id="panel-manual" class="hidden space-y-6">
       <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">

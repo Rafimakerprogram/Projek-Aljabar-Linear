@@ -1,4 +1,3 @@
-// ===== 1. ARITMETIKA PECAHAN EKSAK (BigInt) =====
 const bigAbs = a => (a < 0n ? -a : a);
 function bigGcd(a, b) {
   a = bigAbs(a); b = bigAbs(b);
@@ -56,7 +55,6 @@ class Fraction {
   }
 }
 
-// ===== 2. STATE & HELPER =====
 const PRESETS = {
   unique: { rows: 3, cols: 4, augmented: true, values: [['1','1','2','9'],['2','4','-3','1'],['3','6','-5','0']] },
   infinite: { rows: 3, cols: 4, augmented: true, values: [['1','2','-1','3'],['2','4','1','9'],['3','6','0','12']] },
@@ -65,7 +63,7 @@ const PRESETS = {
 };
 
 const state = {
-  rows: 3, cols: 4, augmented: true, format: 'fraction', activeTab: 'auto',
+  rows: 3, cols: 4, augmented: true, format: 'fraction',
   stepView: 'all', currentSlide: 0,
   rawValues: PRESETS.unique.values.map(r => [...r]),
   steps: [], finalMatrix: [], pivotCols: [], detResult: null, invResult: null,
@@ -81,10 +79,9 @@ const escapeHtml = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').rep
 const fmtScalar = (f, m) => { const s = f.toString(m); return (f.isNeg() || s.includes('/')) ? `(${s})` : s; };
 const fmtAdd = (t, s, k, m) => `${rowLabel(t)} ${k.isNeg() ? '−' : '+'} ${k.abs().isOne() ? '' : fmtScalar(k.abs(), m) + '·'}${rowLabel(s)} → ${rowLabel(t)}`;
 
-// ===== 3. ALGORITMA OBE: MEBT, DETERMINAN, INVERS =====
 function computeGaussJordan(M, isAug) {
   const m = M.length, n = M[0].length, A = cloneMatrix(M), steps = [], pivots = [];
-  steps.push({ index: 0, phase: 'awal', notation: 'Matriks Awal', description: 'Kondisi awal sebelum OBE.', matrix: cloneMatrix(A), changedRows: [], pivotCell: null });
+  steps.push({ index: 0, notation: 'Matriks Awal', description: 'Kondisi awal sebelum OBE.', matrix: cloneMatrix(A), changedRows: [], pivotCell: null });
   const coeffCols = isAug ? Math.max(0, n - 1) : n;
   let pRow = 0;
 
@@ -94,30 +91,29 @@ function computeGaussJordan(M, isAug) {
     if (found === -1) continue;
     if (found !== pRow) {
       [A[pRow], A[found]] = [A[found], A[pRow]];
-      steps.push({ index: steps.length, phase: 'maju', notation: `${rowLabel(pRow)} ↔ ${rowLabel(found)}`, description: `Tukar baris ${pRow + 1} dan ${found + 1}.`, matrix: cloneMatrix(A), changedRows: [pRow, found], pivotCell: { r: pRow, c: col } });
+      steps.push({ index: steps.length, notation: `${rowLabel(pRow)} ↔ ${rowLabel(found)}`, description: `Tukar baris ${pRow + 1} dan ${found + 1}.`, matrix: cloneMatrix(A), changedRows: [pRow, found], pivotCell: { r: pRow, c: col } });
     }
     if (!A[pRow][col].isOne()) {
       const f = A[pRow][col].inv();
       for (let j = 0; j < n; j++) A[pRow][j] = A[pRow][j].mul(f);
-      steps.push({ index: steps.length, phase: 'maju', notation: `${fmtScalar(f, state.format)}·${rowLabel(pRow)} → ${rowLabel(pRow)}`, description: `Bentuk 1 utama di (${pRow + 1},${col + 1}).`, matrix: cloneMatrix(A), changedRows: [pRow], pivotCell: { r: pRow, c: col } });
+      steps.push({ index: steps.length, notation: `${fmtScalar(f, state.format)}·${rowLabel(pRow)} → ${rowLabel(pRow)}`, description: `Bentuk 1 utama di (${pRow + 1},${col + 1}).`, matrix: cloneMatrix(A), changedRows: [pRow], pivotCell: { r: pRow, c: col } });
     }
     pivots.push({ r: pRow, c: col });
     for (let r = pRow + 1; r < m; r++) {
       if (A[r][col].isZero()) continue;
       const mult = A[r][col].neg();
       for (let j = 0; j < n; j++) A[r][j] = A[r][j].add(mult.mul(A[pRow][j]));
-      steps.push({ index: steps.length, phase: 'maju', notation: fmtAdd(r, pRow, mult, state.format), description: `Nolkan elemen (${r + 1},${col + 1}).`, matrix: cloneMatrix(A), changedRows: [r], pivotCell: { r: pRow, c: col } });
+      steps.push({ index: steps.length, notation: fmtAdd(r, pRow, mult, state.format), description: `Nolkan elemen (${r + 1},${col + 1}).`, matrix: cloneMatrix(A), changedRows: [r], pivotCell: { r: pRow, c: col } });
     }
     pRow++;
   }
-
   for (let p = pivots.length - 1; p >= 0; p--) {
     const { r: pr, c: pc } = pivots[p];
     for (let r = pr - 1; r >= 0; r--) {
       if (A[r][pc].isZero()) continue;
       const mult = A[r][pc].neg();
       for (let j = 0; j < n; j++) A[r][j] = A[r][j].add(mult.mul(A[pr][j]));
-      steps.push({ index: steps.length, phase: 'mundur', notation: fmtAdd(r, pr, mult, state.format), description: `Eliminasi mundur baris ${r + 1}, kolom ${pc + 1}.`, matrix: cloneMatrix(A), changedRows: [r], pivotCell: { r: pr, c: pc } });
+      steps.push({ index: steps.length, notation: fmtAdd(r, pr, mult, state.format), description: `Eliminasi mundur baris ${r + 1}, kolom ${pc + 1}.`, matrix: cloneMatrix(A), changedRows: [r], pivotCell: { r: pr, c: pc } });
     }
   }
   return { steps, finalMatrix: A, pivots };
@@ -128,30 +124,30 @@ function computeDeterminantOBE(M, isAug) {
   if (m !== cols || m === 0) return { valid: false, rows: m, cols, isCoeff };
   const k = m, U = M.map(r => r.slice(0, k).map(v => v.clone())), steps = [];
   let swaps = 0, zeroPivot = false;
-  steps.push({ index: 0, notation: isCoeff ? 'Matriks Koefisien A' : 'Matriks Awal A', badge: 'Mulai', badgeCls: 'bg-slate-200 text-slate-700', description: `Reduksi OBE matriks ${k}×${k} ke segitiga atas.`, matrix: cloneMatrix(U), changedRows: [], pivotCell: null });
+  steps.push({ index: 0, notation: 'Matriks A', badge: 'Mulai', badgeCls: 'bg-slate-200 text-slate-700', matrix: cloneMatrix(U), changedRows: [], pivotCell: null });
 
   for (let col = 0; col < k; col++) {
     let found = -1;
     for (let r = col; r < k; r++) if (!U[r][col].isZero()) { found = r; break; }
     if (found === -1) {
       zeroPivot = true;
-      steps.push({ index: steps.length, notation: `u${subNum(col+1)},${subNum(col+1)} = 0`, badge: 'det(A) = 0', badgeCls: 'bg-rose-100 text-rose-800', description: `Diagonal kolom ${col + 1} bernilai 0 sehingga det(A) = 0.`, matrix: cloneMatrix(U), changedRows: [col], pivotCell: { r: col, c: col } });
+      steps.push({ index: steps.length, notation: `u${subNum(col+1)},${subNum(col+1)} = 0`, badge: 'det = 0', badgeCls: 'bg-rose-100 text-rose-800', matrix: cloneMatrix(U), changedRows: [col], pivotCell: { r: col, c: col } });
       break;
     }
     if (found !== col) {
       [U[col], U[found]] = [U[found], U[col]]; swaps++;
-      steps.push({ index: steps.length, notation: `${rowLabel(col)} ↔ ${rowLabel(found)}`, badge: 'Tanda × (−1)', badgeCls: 'bg-amber-100 text-amber-800', description: `Tukar baris ${col + 1} & ${found + 1} membalik tanda determinan.`, matrix: cloneMatrix(U), changedRows: [col, found], pivotCell: { r: col, c: col } });
+      steps.push({ index: steps.length, notation: `${rowLabel(col)} ↔ ${rowLabel(found)}`, badge: '× (−1)', badgeCls: 'bg-amber-100 text-amber-800', matrix: cloneMatrix(U), changedRows: [col, found], pivotCell: { r: col, c: col } });
     }
     const pv = U[col][col].clone();
     for (let r = col + 1; r < k; r++) {
       if (U[r][col].isZero()) continue;
       const mult = U[r][col].neg().div(pv);
       for (let j = col; j < k; j++) U[r][j] = U[r][j].add(mult.mul(U[col][j]));
-      steps.push({ index: steps.length, notation: fmtAdd(r, col, mult, state.format), badge: 'Tetap (× 1)', badgeCls: 'bg-emerald-100 text-emerald-800', description: `Nolkan elemen bawah diagonal (${r + 1},${col + 1}).`, matrix: cloneMatrix(U), changedRows: [r], pivotCell: { r: col, c: col } });
+      steps.push({ index: steps.length, notation: fmtAdd(r, col, mult, state.format), badge: 'Tetap', badgeCls: 'bg-emerald-100 text-emerald-800', matrix: cloneMatrix(U), changedRows: [r], pivotCell: { r: col, c: col } });
     }
   }
   const diagonal = Array.from({ length: k }, (_, i) => U[i][i].clone());
-  let det = zeroPivot ? new Fraction(0n) : diagonal.reduce((acc, d) => acc.mul(d), new Fraction(swaps % 2 ? -1n : 1n));
+  const det = zeroPivot ? new Fraction(0n) : diagonal.reduce((acc, d) => acc.mul(d), new Fraction(swaps % 2 ? -1n : 1n));
   return { valid: true, size: k, isCoeff, upperMatrix: U, diagonal, swaps, det, steps };
 }
 
@@ -163,7 +159,7 @@ function computeInverseOBE(M, isAug) {
     ...M[r].slice(0, k).map(v => v.clone()),
     ...Array.from({ length: k }, (_, c) => new Fraction(r === c ? 1n : 0n))
   ]);
-  const steps = [{ index: 0, notation: '[A | I]', description: `Membentuk matriks gandeng [A | I] berukuran ${k}×${2 * k}.`, matrix: cloneMatrix(Aug), changedRows: [], pivotCell: null }];
+  const steps = [{ index: 0, notation: '[A | I]', matrix: cloneMatrix(Aug), changedRows: [], pivotCell: null }];
 
   for (let col = 0; col < k; col++) {
     let found = -1;
@@ -171,18 +167,18 @@ function computeInverseOBE(M, isAug) {
     if (found === -1) return { valid: false, reason: 'singular', size: k, isCoeff };
     if (found !== col) {
       [Aug[col], Aug[found]] = [Aug[found], Aug[col]];
-      steps.push({ index: steps.length, notation: `${rowLabel(col)} ↔ ${rowLabel(found)}`, description: `Tukar baris ${col + 1} dan ${found + 1}.`, matrix: cloneMatrix(Aug), changedRows: [col, found], pivotCell: { r: col, c: col } });
+      steps.push({ index: steps.length, notation: `${rowLabel(col)} ↔ ${rowLabel(found)}`, matrix: cloneMatrix(Aug), changedRows: [col, found], pivotCell: { r: col, c: col } });
     }
     if (!Aug[col][col].isOne()) {
       const f = Aug[col][col].inv();
       for (let j = 0; j < 2 * k; j++) Aug[col][j] = Aug[col][j].mul(f);
-      steps.push({ index: steps.length, notation: `${fmtScalar(f, state.format)}·${rowLabel(col)} → ${rowLabel(col)}`, description: `Bentuk 1 utama di (${col + 1},${col + 1}).`, matrix: cloneMatrix(Aug), changedRows: [col], pivotCell: { r: col, c: col } });
+      steps.push({ index: steps.length, notation: `${fmtScalar(f, state.format)}·${rowLabel(col)} → ${rowLabel(col)}`, matrix: cloneMatrix(Aug), changedRows: [col], pivotCell: { r: col, c: col } });
     }
     for (let r = col + 1; r < k; r++) {
       if (Aug[r][col].isZero()) continue;
       const mult = Aug[r][col].neg();
       for (let j = 0; j < 2 * k; j++) Aug[r][j] = Aug[r][j].add(mult.mul(Aug[col][j]));
-      steps.push({ index: steps.length, notation: fmtAdd(r, col, mult, state.format), description: `Nolkan elemen bawah pivot (${r + 1},${col + 1}).`, matrix: cloneMatrix(Aug), changedRows: [r], pivotCell: { r: col, c: col } });
+      steps.push({ index: steps.length, notation: fmtAdd(r, col, mult, state.format), matrix: cloneMatrix(Aug), changedRows: [r], pivotCell: { r: col, c: col } });
     }
   }
   for (let col = k - 1; col >= 0; col--) {
@@ -190,13 +186,12 @@ function computeInverseOBE(M, isAug) {
       if (Aug[r][col].isZero()) continue;
       const mult = Aug[r][col].neg();
       for (let j = 0; j < 2 * k; j++) Aug[r][j] = Aug[r][j].add(mult.mul(Aug[col][j]));
-      steps.push({ index: steps.length, notation: fmtAdd(r, col, mult, state.format), description: `Eliminasi mundur baris ${r + 1}, kolom ${col + 1}.`, matrix: cloneMatrix(Aug), changedRows: [r], pivotCell: { r: col, c: col } });
+      steps.push({ index: steps.length, notation: fmtAdd(r, col, mult, state.format), matrix: cloneMatrix(Aug), changedRows: [r], pivotCell: { r: col, c: col } });
     }
   }
   return { valid: true, size: k, isCoeff, inverseMatrix: Aug.map(r => r.slice(k).map(v => v.clone())), steps };
 }
 
-// ===== 4. ANALISIS MEBT & SPL =====
 function analyzeRref(M, isAug) {
   const m = M.length, n = M[0].length, lim = isAug ? Math.max(0, n - 1) : n;
   let zeroSeen = false, zeroBottom = true, leadOne = true, stair = true, cleanCol = true, lastC = -1;
@@ -217,17 +212,17 @@ function analyzeRref(M, isAug) {
   return {
     isREF, isRREF: isREF && cleanCol, pivots,
     checks: [
-      { ok: zeroBottom, label: 'Baris nol (jika ada) berada di bagian paling bawah.' },
-      { ok: leadOne, label: 'Elemen tak nol pertama setiap baris bernilai 1 (1 utama).' },
+      { ok: zeroBottom, label: 'Baris nol (jika ada) berada di paling bawah.' },
+      { ok: leadOne, label: 'Elemen tak nol pertama setiap baris bernilai 1.' },
       { ok: stair, label: 'Posisi 1 utama baris bawah selalu lebih ke kanan.' },
-      { ok: cleanCol, label: 'Kolom yang memuat 1 utama bernilai 0 di posisi lainnya.' }
+      { ok: cleanCol, label: 'Kolom 1 utama bernilai 0 di posisi lainnya.' }
     ]
   };
 }
 
 function analyzeSpl(M, pivots, isAug) {
   const m = M.length, n = M[0].length;
-  if (!isAug || n < 2) return { badge: 'Bentuk MEBT', cls: 'bg-emerald-100 text-emerald-800', summary: `Matriks direduksi ke MEBT dengan rank = ${pivots.length}.`, lines: [] };
+  if (!isAug || n < 2) return { badge: 'Bentuk MEBT', cls: 'bg-emerald-100 text-emerald-800', summary: `Matriks direduksi ke MEBT (rank = ${pivots.length}).`, lines: [] };
   const nv = n - 1;
   for (let r = 0; r < m; r++) {
     if (M[r].slice(0, nv).every(v => v.isZero()) && !M[r][nv].isZero()) {
@@ -237,7 +232,7 @@ function analyzeSpl(M, pivots, isAug) {
   const pSet = new Set(pivots.map(p => p.c)), free = [];
   for (let c = 0; c < nv; c++) if (!pSet.has(c)) free.push(c);
   if (!free.length) {
-    return { badge: 'Solusi Tunggal', cls: 'bg-emerald-100 text-emerald-800', summary: `Sistem memiliki solusi tunggal (${nv} variabel pivot).`, lines: pivots.map(({ r, c }) => `${varLabel(c)} = ${M[r][nv].toString(state.format)}`) };
+    return { badge: 'Solusi Tunggal', cls: 'bg-emerald-100 text-emerald-800', summary: `Solusi tunggal (${nv} variabel pivot):`, lines: pivots.map(({ r, c }) => `${varLabel(c)} = ${M[r][nv].toString(state.format)}`) };
   }
   const pName = {}; free.forEach((c, i) => pName[c] = free.length === 1 ? 't' : `t${subNum(i + 1)}`);
   const lines = [];
@@ -257,7 +252,6 @@ function analyzeSpl(M, pivots, isAug) {
   return { badge: 'Solusi Tak Hingga', cls: 'bg-amber-100 text-amber-800', summary: `Sistem konsisten dengan ${free.length} variabel bebas:`, lines };
 }
 
-// ===== 5. RENDER UI =====
 function renderInputGrid() {
   document.getElementById('rows-display').textContent = state.rows;
   document.getElementById('cols-display').textContent = state.cols;
@@ -300,24 +294,25 @@ function renderMatrixHtml(M, opt = {}) {
       let cls = M[r][c].isZero() ? 'text-slate-400' : 'text-slate-800 font-medium';
       if (highlightDiag && r === c) cls = 'bg-violet-100 text-violet-800 font-bold ring-1 ring-violet-400';
       else if ((pivotCell && pivotCell.r === r && pivotCell.c === c) || pv.has(`${r},${c}`)) cls = 'bg-emerald-100 text-emerald-800 font-bold ring-1 ring-emerald-400';
-      html += `<div class="${aug ? 'aug-divider' : ''}"><div class="min-w-[44px] px-2 h-8 flex items-center justify-center rounded-md text-xs sm:text-sm font-mono-math ${cls}">${escapeHtml(M[r][c].toString(state.format))}</div></div>`;
+      html += `<div class="${aug ? 'aug-divider' : ''}"><div class="min-w-[40px] px-2 h-8 flex items-center justify-center rounded-md text-xs sm:text-sm font-mono-math ${cls}">${escapeHtml(M[r][c].toString(state.format))}</div></div>`;
     }
     html += `</div>`;
   }
   return html + `</div></div></div>`;
 }
 
-function renderAuto() {
-  const m = state.finalMatrix.length, n = state.finalMatrix[0].length, ops = Math.max(0, state.steps.length - 1);
+function renderAllResults() {
+  const m = state.finalMatrix.length, n = state.finalMatrix[0].length;
   document.getElementById('kpi-rank').textContent = `${m}×${n} | Rank ${state.pivotCols.length}`;
-  document.getElementById('kpi-steps').textContent = `${ops} Langkah`;
+  document.getElementById('kpi-steps').textContent = `${Math.max(0, state.steps.length - 1)} Langkah`;
   document.getElementById('kpi-pivots').textContent = state.pivotCols.length ? state.pivotCols.map(p => `K${p.c + 1}`).join(', ') : 'Tidak ada';
   const sol = analyzeSpl(state.finalMatrix, state.pivotCols, state.augmented);
   document.getElementById('kpi-status').textContent = sol.badge;
+
   const dq = document.getElementById('kpi-det-quick'), dqs = document.getElementById('kpi-det-quick-sub');
-  if (state.detResult && state.detResult.valid) {
+  if (state.detResult?.valid) {
     dq.textContent = state.detResult.det.toString(state.format);
-    dqs.textContent = state.detResult.det.isZero() ? 'Singular' : `Non-singular (${state.detResult.size}×${state.detResult.size})`;
+    dqs.textContent = state.detResult.det.isZero() ? 'Singular (tanpa invers)' : `Non-singular (${state.detResult.size}×${state.detResult.size})`;
   } else { dq.textContent = 'N/A'; dqs.textContent = 'Khusus persegi'; }
 
   document.getElementById('final-mebt-matrix').innerHTML = renderMatrixHtml(state.finalMatrix, { allPivots: state.pivotCols });
@@ -326,6 +321,43 @@ function renderAuto() {
     <p class="text-xs sm:text-sm text-slate-700">${escapeHtml(sol.summary)}</p>
     ${sol.lines.length ? `<div class="p-3 rounded-lg bg-slate-50 border border-slate-200 font-mono-math text-xs sm:text-sm space-y-1">${sol.lines.map(l => `<div>${escapeHtml(l)}</div>`).join('')}</div>` : ''}`;
   document.getElementById('rref-checklist-auto').innerHTML = analyzeRref(state.finalMatrix, state.augmented).checks.map(c => `<li class="flex gap-2"><span class="${c.ok ? 'text-emerald-600' : 'text-rose-500'}">${c.ok ? '✓' : '✗'}</span><span>${c.label}</span></li>`).join('');
+
+  const nsBox = document.getElementById('det-inv-nonsquare'), gridBox = document.getElementById('det-inv-grid');
+  const det = state.detResult, inv = state.invResult;
+  if (!det || !det.valid) {
+    nsBox.classList.remove('hidden'); gridBox.classList.add('hidden');
+    document.getElementById('det-inv-nonsquare-msg').textContent = `Matriks ${det?.isCoeff ? 'koefisien A ' : ''}berukuran ${det ? `${det.rows}×${det.cols}` : `${state.rows}×${state.cols}`} (bukan matriks persegi). Determinan dan Invers hanya terdefinisi untuk matriks persegi.`;
+  } else {
+    nsBox.classList.add('hidden'); gridBox.classList.remove('hidden');
+    const dStr = det.det.toString(state.format), sing = det.det.isZero();
+    const dBadge = document.getElementById('det-badge');
+    dBadge.textContent = sing ? 'Singular (det = 0)' : 'Non-Singular (Invertibel)';
+    dBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-semibold ${sing ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}`;
+    const terms = det.diagonal.map(d => fmtScalar(d, state.format)).join(' × ');
+    document.getElementById('det-formula-box').innerHTML = `det(A) = ${det.swaps ? `(−1)^${det.swaps} × ` : ''}${terms} = <strong class="text-violet-700">${escapeHtml(dStr)}</strong>`;
+    document.getElementById('det-upper-matrix').innerHTML = renderMatrixHtml(det.upperMatrix, { highlightDiag: true, augmented: false });
+    document.getElementById('det-steps-container').innerHTML = det.steps.map((s, i) => `
+      <div class="rounded-lg border border-slate-200 p-2.5 space-y-2 text-xs">
+        <div class="flex justify-between items-center gap-2"><span class="px-1.5 py-0.5 rounded font-semibold ${s.badgeCls}">#${s.index} ${s.badge}</span><span class="font-mono-math font-semibold text-indigo-800">${escapeHtml(s.notation)}</span></div>
+        <div class="overflow-x-auto">${renderMatrixHtml(s.matrix, { changedRows: s.changedRows, pivotCell: s.pivotCell, highlightDiag: i === det.steps.length - 1, augmented: false })}</div>
+      </div>`).join('');
+
+    const iBadge = document.getElementById('inv-badge'), iSing = document.getElementById('inv-singular-msg'), iWrap = document.getElementById('inv-result-wrap'), iStepsWrap = document.getElementById('inv-steps-wrap');
+    if (!inv || !inv.valid) {
+      iBadge.textContent = 'Tidak Ada Invers'; iBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800';
+      iSing.textContent = `Matriks ${det.size}×${det.size} ini singular (det(A) = 0), sehingga tidak memiliki invers A⁻¹.`;
+      iSing.classList.remove('hidden'); iWrap.classList.add('hidden'); iStepsWrap.classList.add('hidden');
+    } else {
+      iBadge.textContent = `Invers ${inv.size}×${inv.size} Ditemukan`; iBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800';
+      iSing.classList.add('hidden'); iWrap.classList.remove('hidden'); iStepsWrap.classList.remove('hidden');
+      document.getElementById('inv-result-matrix').innerHTML = renderMatrixHtml(inv.inverseMatrix, { augmented: false });
+      document.getElementById('inv-steps-container').innerHTML = inv.steps.map(s => `
+        <div class="rounded-lg border border-slate-200 p-2.5 space-y-2 text-xs">
+          <div class="flex justify-between items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono-math">#${s.index}</span><span class="font-mono-math font-semibold text-indigo-800">${escapeHtml(s.notation)}</span></div>
+          <div class="overflow-x-auto">${renderMatrixHtml(s.matrix, { changedRows: s.changedRows, pivotCell: s.pivotCell, splitCol: inv.size })}</div>
+        </div>`).join('');
+    }
+  }
   renderSteps();
 }
 
@@ -353,63 +385,6 @@ function renderSteps() {
   }
 }
 
-function renderDet() {
-  const res = state.detResult, ns = document.getElementById('det-nonsquare-card'), vc = document.getElementById('det-valid-content');
-  if (!res || !res.valid) {
-    ns.classList.remove('hidden'); vc.classList.add('hidden');
-    document.getElementById('det-nonsquare-msg').textContent = `Matriks berukuran ${res ? `${res.rows}×${res.cols}` : `${state.rows}×${state.cols}`} (tidak persegi).`;
-    return;
-  }
-  ns.classList.add('hidden'); vc.classList.remove('hidden');
-  const dStr = res.det.toString(state.format), sing = res.det.isZero();
-  document.getElementById('det-kpi-value').textContent = dStr;
-  document.getElementById('det-kpi-singular').textContent = sing ? 'Singular' : 'Non-Singular';
-  document.getElementById('det-kpi-swaps').textContent = `${res.swaps} kali`;
-  document.getElementById('det-kpi-steps').textContent = `${Math.max(0, res.steps.length - 1)} Langkah`;
-  document.getElementById('det-upper-matrix').innerHTML = renderMatrixHtml(res.upperMatrix, { highlightDiag: true, augmented: false });
-  const terms = res.diagonal.map(d => fmtScalar(d, state.format)).join(' × ');
-  document.getElementById('det-formula-box').innerHTML = `<div class="p-3 rounded-lg bg-violet-50 border border-violet-200 font-mono-math text-xs sm:text-sm">det(A) = ${res.swaps ? `(−1)^${res.swaps} × ` : ''}${terms} = <strong class="text-violet-700">${escapeHtml(dStr)}</strong></div>`;
-  document.getElementById('det-steps-container').innerHTML = res.steps.map((s, i) => `
-    <article class="rounded-xl border ${i === res.steps.length - 1 ? 'border-violet-300 bg-violet-50/20' : 'border-slate-200 bg-white'} p-4 space-y-2.5">
-      <div class="flex flex-wrap justify-between gap-2">
-        <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-xs font-mono-math">Langkah ${s.index}</span><span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${s.badgeCls}">${s.badge}</span></div>
-        <span class="px-3 py-1 rounded-lg bg-slate-100 border border-slate-200 font-mono-math text-xs font-semibold text-indigo-800">${escapeHtml(s.notation)}</span>
-      </div>
-      <p class="text-xs sm:text-sm text-slate-600">${escapeHtml(s.description)}</p>
-      <div class="overflow-x-auto">${renderMatrixHtml(s.matrix, { changedRows: s.changedRows, pivotCell: s.pivotCell, highlightDiag: i === res.steps.length - 1, augmented: false })}</div>
-    </article>`).join('');
-}
-
-function renderInv() {
-  const res = state.invResult, ec = document.getElementById('inv-error-card'), vc = document.getElementById('inv-valid-content'), sq = document.getElementById('btn-inv-make-square');
-  if (!res || !res.valid) {
-    ec.classList.remove('hidden'); vc.classList.add('hidden');
-    if (res && res.reason === 'singular') {
-      document.getElementById('inv-error-title').textContent = 'Matriks Singular (Tidak Memiliki Invers)';
-      document.getElementById('inv-error-msg').textContent = `Matriks ${res.size}×${res.size} memiliki det(A) = 0 sehingga tidak dapat dibalik.`;
-      sq.classList.add('hidden');
-    } else {
-      document.getElementById('inv-error-title').textContent = 'Matriks Harus Berbentuk Persegi';
-      document.getElementById('inv-error-msg').textContent = 'Invers hanya terdefinisi untuk matriks persegi (m = n).';
-      sq.classList.remove('hidden');
-    }
-    return;
-  }
-  ec.classList.add('hidden'); vc.classList.remove('hidden');
-  document.getElementById('inv-caption').textContent = `Matriks Invers A⁻¹ (${res.size}×${res.size})`;
-  document.getElementById('inv-result-matrix').innerHTML = renderMatrixHtml(res.inverseMatrix, { augmented: false });
-  document.getElementById('inv-steps-container').innerHTML = res.steps.map((s, i) => `
-    <article class="rounded-xl border ${i === res.steps.length - 1 ? 'border-sky-300 bg-sky-50/20' : 'border-slate-200 bg-white'} p-4 space-y-2.5">
-      <div class="flex flex-wrap justify-between gap-2">
-        <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-xs font-mono-math">Langkah ${s.index}</span>
-        <span class="px-3 py-1 rounded-lg bg-slate-100 border border-slate-200 font-mono-math text-xs font-semibold text-indigo-800">${escapeHtml(s.notation)}</span>
-      </div>
-      <p class="text-xs sm:text-sm text-slate-600">${escapeHtml(s.description)}</p>
-      <div class="overflow-x-auto">${renderMatrixHtml(s.matrix, { changedRows: s.changedRows, pivotCell: s.pivotCell, splitCol: res.size })}</div>
-    </article>`).join('');
-}
-
-// ===== 6. LATIHAN OBE MANUAL =====
 function syncManual() {
   const p = parseInput(); if (!p) return;
   state.manualMatrix = cloneMatrix(p); state.manualHistory = [];
@@ -436,7 +411,6 @@ function renderManual() {
     : '<p class="text-slate-400 italic">Belum ada operasi.</p>';
 }
 
-// ===== 7. CONTROLLER & EVENTS =====
 function parseInput() {
   const err = document.getElementById('input-error-banner'); err.classList.add('hidden');
   try { return Array.from({ length: state.rows }, (_, r) => Array.from({ length: state.cols }, (_, c) => Fraction.parse(state.rawValues[r][c]))); }
@@ -450,7 +424,7 @@ function runCalculation(resetSlide = false) {
   state.detResult = computeDeterminantOBE(p, state.augmented);
   state.invResult = computeInverseOBE(p, state.augmented);
   if (resetSlide) state.currentSlide = 0;
-  renderAuto(); renderDet(); renderInv();
+  renderAllResults();
   if (!state.manualHistory.length || state.manualMatrix.length !== state.rows || state.manualMatrix[0].length !== state.cols) syncManual();
 }
 
@@ -469,16 +443,16 @@ function copyLatex(txt, msg) {
 }
 
 function bindEvents() {
-  const tabs = { auto: 'panel-auto', det: 'panel-det', inv: 'panel-inv', manual: 'panel-manual' };
-  const act = 'tab-btn px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition bg-white text-indigo-700 shadow-sm flex items-center gap-1.5';
-  const inact = 'tab-btn px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
-  Object.keys(tabs).forEach(k => document.getElementById(`tab-${k}`).addEventListener('click', () => {
-    state.activeTab = k;
-    Object.keys(tabs).forEach(t => {
-      document.getElementById(`tab-${t}`).className = t === k ? act : inact;
-      document.getElementById(tabs[t]).classList.toggle('hidden', t !== k);
-    });
-  }));
+  const act = 'px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition bg-white text-indigo-700 shadow-sm flex items-center gap-1.5';
+  const inact = 'px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+  document.getElementById('tab-calc').addEventListener('click', () => {
+    document.getElementById('tab-calc').className = act; document.getElementById('tab-manual').className = inact;
+    document.getElementById('panel-calc').classList.remove('hidden'); document.getElementById('panel-manual').classList.add('hidden');
+  });
+  document.getElementById('tab-manual').addEventListener('click', () => {
+    document.getElementById('tab-manual').className = act; document.getElementById('tab-calc').className = inact;
+    document.getElementById('panel-manual').classList.remove('hidden'); document.getElementById('panel-calc').classList.add('hidden');
+  });
 
   const adj = (prop, delta) => () => { const v = state[prop] + delta; if (v >= 1 && v <= 8) { state[prop] = v; renderInputGrid(); runCalculation(true); } };
   document.getElementById('btn-rows-dec').addEventListener('click', adj('rows', -1));
@@ -497,11 +471,13 @@ function bindEvents() {
   }));
   document.getElementById('btn-random').addEventListener('click', () => { state.rawValues = Array.from({ length: state.rows }, () => Array.from({ length: state.cols }, () => String(Math.floor(Math.random() * 11) - 4))); state.manualHistory = []; renderInputGrid(); runCalculation(true); syncManual(); });
   document.getElementById('btn-clear').addEventListener('click', () => { state.rawValues = Array.from({ length: state.rows }, () => Array(state.cols).fill('0')); state.manualHistory = []; renderInputGrid(); runCalculation(true); syncManual(); });
-  document.getElementById('btn-calculate').addEventListener('click', () => { state.manualHistory = []; runCalculation(true); syncManual(); toast('Berhasil dihitung!'); });
+  document.getElementById('btn-calculate').addEventListener('click', () => { state.manualHistory = []; runCalculation(true); syncManual(); toast('MEBT, Determinan & Invers berhasil dihitung!'); });
 
-  const makeSquare = () => { state.cols = state.augmented ? Math.min(8, state.rows + 1) : state.rows; if (state.augmented && state.cols - 1 !== state.rows) state.rows = state.cols - 1; state.manualHistory = []; renderInputGrid(); runCalculation(true); syncManual(); };
-  document.getElementById('btn-make-square').addEventListener('click', makeSquare);
-  document.getElementById('btn-inv-make-square').addEventListener('click', makeSquare);
+  document.getElementById('btn-make-square').addEventListener('click', () => {
+    state.cols = state.augmented ? Math.min(8, state.rows + 1) : state.rows;
+    if (state.augmented && state.cols - 1 !== state.rows) state.rows = state.cols - 1;
+    state.manualHistory = []; renderInputGrid(); runCalculation(true); syncManual();
+  });
 
   document.getElementById('btn-copy-latex').addEventListener('click', () => copyLatex(`\\begin{bmatrix}\n  ${state.finalMatrix.map(r => r.map(v => v.toLatex()).join(' & ')).join(' \\\\\n  ')}\n\\end{bmatrix}`, 'LaTeX MEBT disalin!'));
   document.getElementById('btn-copy-det-latex').addEventListener('click', () => { const r = state.detResult; if (r?.valid) copyLatex(`\\det(A) = ${r.det.toLatex()}`, 'LaTeX Determinan disalin!'); });
