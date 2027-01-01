@@ -6,7 +6,6 @@ body {
 .font-mono-math {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
-/* Crisp mathematical matrix brackets */
 .matrix-bracket {
   position: relative;
   display: inline-flex;
@@ -39,16 +38,13 @@ body {
   padding-left: 10px !important;
 }
 .cell-input {
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .cell-input:focus {
   outline: none;
   border-color: #4f46e5;
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
   background-color: #ffffff;
-}
-.step-card {
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 .toast-enter {
   animation: toastIn 0.22s ease-out forwards;
